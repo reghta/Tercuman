@@ -1,0 +1,25 @@
+name = "tercuman"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Stores the translations. `wrangler deploy` creates the namespace automatically
+# on first deploy. If it does not, run `npx wrangler kv namespace create TERCUMAN`
+# and add the printed `id = "..."` line below.
+[[kv_namespaces]]
+binding = "TERCUMAN"
+
+[vars]
+# Public address of this Worker, e.g. "https://tercuman.<your-subdomain>.workers.dev".
+# Only used to build the share link in email replies.
+PUBLIC_BASE_URL = ""
+# Claude model used for translation.
+CLAUDE_MODEL = "claude-opus-5-5"
+
+[observability]
+enabled = true
+
+# Secrets (set with `npx wrangler secret put <NAME>`):
+#   ANTHROPIC_API_KEY  - key from console.anthropic.com
+#   ACCESS_KEY         - password you type into the web page
+#   ALLOWED_SENDERS    - comma-separated email addresses allowed to forward mail
