@@ -13,12 +13,12 @@ binding = "TERCUMAN"
 # Public address of this Worker, e.g. "https://tercuman.<your-subdomain>.workers.dev".
 # Only used to build the share link in email replies.
 PUBLIC_BASE_URL = ""
-# Claude model used for translation.
-CLAUDE_MODEL = "claude-opus-5-5"
+# OpenRouter model used for translation (see https://openrouter.ai/models).
+OPENROUTER_MODEL = "anthropic/claude-opus-5.5"
 
 [observability]
 enabled = true
 
 # Secrets (set with `npx wrangler secret put <NAME>`):
-#   ANTHROPIC_API_KEY  - key from console.anthropic.com
+#   OPENROUTER_API_KEY - key from openrouter.ai/keys (set a credit limit on it)
 #   ACCESS_KEY         - password you type into the web page

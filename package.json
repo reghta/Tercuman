@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
     "postal-mime": "^4.2.1"
   },
   "devDependencies": {

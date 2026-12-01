@@ -1,11 +1,11 @@
 export interface Env {
   TERCUMAN: KVNamespace;
-  ANTHROPIC_API_KEY: string;
+  OPENROUTER_API_KEY: string;
   ACCESS_KEY: string;
   PUBLIC_BASE_URL?: string;
-  CLAUDE_MODEL?: string;
+  OPENROUTER_MODEL?: string;
   /** Only for local testing against a stub API. */
-  ANTHROPIC_BASE_URL?: string;
+  OPENROUTER_BASE_URL?: string;
 }
 
 export interface Translation {

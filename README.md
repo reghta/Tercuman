@@ -12,13 +12,13 @@ page in Turkish with two tabs:
 You send the page's link to your family (WhatsApp, SMS, anything).
 
 It runs as a single Cloudflare Worker: the web page, storage (Workers KV) and
-inbound email (Email Routing). Translation is done by Claude through the
-Anthropic API.
+inbound email (Email Routing). Translation is done by a model called through
+OpenRouter.
 
 ## Set up
 
-You need a Cloudflare account, an Anthropic API key
-(<https://console.anthropic.com>), and Node.js 20 or newer.
+You need a Cloudflare account, an OpenRouter API key with a credit limit
+(<https://openrouter.ai/keys>), and Node.js 20 or newer.
 
 ```sh
 npm install
@@ -30,7 +30,7 @@ The first deploy creates the KV namespace and prints the Worker's address
 (`https://tercuman.<your-subdomain>.workers.dev`). Then set the secrets:
 
 ```sh
-npx wrangler secret put ANTHROPIC_API_KEY   # your Anthropic key
+npx wrangler secret put OPENROUTER_API_KEY  # your OpenRouter key
 npx wrangler secret put ACCESS_KEY          # a long password of your choice for the web page
 ```
 
@@ -64,22 +64,24 @@ form, where they can be deleted.
   JavaScript, and sites that block automated requests. The page tells you;
   paste the text instead. PDFs and other non-HTML links are not supported.
 - **The email address is open to anyone who knows it.** Every email spends API
-  credit and adds an entry to your list, so set a monthly spend limit on the
-  API key in the Anthropic console and do not publish the address.
+  credit and adds an entry to your list, so keep a credit limit on the
+  OpenRouter key and do not publish the address. When the limit is reached,
+  translations fail with a message saying so.
 - **Limits**: 150,000 characters per text. Texts are never silently shortened;
   longer ones are refused with a message.
-- **Cost**: Anthropic bills per use. The model is set by `CLAUDE_MODEL` in
-  `wrangler.toml`.
+- **Cost**: OpenRouter bills per use. The model is set by `OPENROUTER_MODEL`
+  in `wrangler.toml`; any model on <https://openrouter.ai/models> works, though
+  one with a small output limit will reject or cut short long texts.
 - Machine translation can be wrong. Every page says so in Turkish.
 
 ## Develop
 
 ```sh
-printf 'ANTHROPIC_API_KEY=sk-ant-...\nACCESS_KEY=dev\n' > .dev.vars
+printf 'OPENROUTER_API_KEY=sk-or-...\nACCESS_KEY=dev\n' > .dev.vars
 npm run dev
 npm run typecheck
 ```
 
 Layout: `src/index.ts` (routes), `src/extract.ts` (link → text),
-`src/translate.ts` (Claude prompts and calls), `src/email.ts` (inbound email),
+`src/translate.ts` (prompts and OpenRouter calls), `src/email.ts` (inbound email),
 `src/store.ts` (KV), `src/pages.ts` and `src/markdown.ts` (HTML).
