@@ -2,7 +2,6 @@ export interface Env {
   TERCUMAN: KVNamespace;
   ANTHROPIC_API_KEY: string;
   ACCESS_KEY: string;
-  ALLOWED_SENDERS?: string;
   PUBLIC_BASE_URL?: string;
   CLAUDE_MODEL?: string;
   /** Only for local testing against a stub API. */

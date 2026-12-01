@@ -3,13 +3,6 @@ import { Env, Source, UserError } from "./types";
 import { asSingleUrl, fetchArticle, htmlToText } from "./extract";
 import { translateAndStore } from "./store";
 
-function allowedSenders(env: Env): string[] {
-  return (env.ALLOWED_SENDERS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-}
-
 async function sourceFromEmail(message: ForwardableEmailMessage): Promise<Source> {
   const parsed = await PostalMime.parse(message.raw);
   const subject = (parsed.subject ?? "").replace(/^\s*((fwd?|fw|re|ilt|ynt)\s*:\s*)+/i, "").trim();
@@ -24,11 +17,6 @@ async function sourceFromEmail(message: ForwardableEmailMessage): Promise<Source
 }
 
 export async function handleEmail(message: ForwardableEmailMessage, env: Env): Promise<void> {
-  if (!allowedSenders(env).includes(message.from.toLowerCase())) {
-    message.setReject("This address does not accept mail from this sender.");
-    return;
-  }
-
   let subject: string;
   let text: string;
   try {

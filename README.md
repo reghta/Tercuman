@@ -32,7 +32,6 @@ The first deploy creates the KV namespace and prints the Worker's address
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY   # your Anthropic key
 npx wrangler secret put ACCESS_KEY          # a long password of your choice for the web page
-npx wrangler secret put ALLOWED_SENDERS     # your email address(es), comma-separated
 ```
 
 Put the Worker's address in `PUBLIC_BASE_URL` in `wrangler.toml` and run
@@ -46,9 +45,8 @@ This part needs a domain whose DNS is managed by Cloudflare.
 2. **Routing rules** → create an address such as `cevir@yourdomain.com` with the
    action **Send to a Worker** → `tercuman`.
 
-Forward any email to that address from an address listed in `ALLOWED_SENDERS`.
-You get a reply containing the share link. Mail from any other sender is
-rejected. An email containing nothing but a link translates that page.
+Anyone can forward an email to that address and gets a reply containing the
+share link. An email containing nothing but a link translates that page.
 
 ## Use
 
@@ -65,9 +63,9 @@ form, where they can be deleted.
 - **Some links cannot be read**: paywalled pages, pages that need a login or
   JavaScript, and sites that block automated requests. The page tells you;
   paste the text instead. PDFs and other non-HTML links are not supported.
-- **The sender check uses the envelope sender**, which can be forged. The worst
-  an attacker who knows both addresses can do is spend API credit and add
-  entries to your list.
+- **The email address is open to anyone who knows it.** Every email spends API
+  credit and adds an entry to your list, so set a monthly spend limit on the
+  API key in the Anthropic console and do not publish the address.
 - **Limits**: 150,000 characters per text. Texts are never silently shortened;
   longer ones are refused with a message.
 - **Cost**: Anthropic bills per use. The model is set by `CLAUDE_MODEL` in
@@ -77,7 +75,7 @@ form, where they can be deleted.
 ## Develop
 
 ```sh
-printf 'ANTHROPIC_API_KEY=sk-ant-...\nACCESS_KEY=dev\nALLOWED_SENDERS=you@example.com\n' > .dev.vars
+printf 'ANTHROPIC_API_KEY=sk-ant-...\nACCESS_KEY=dev\n' > .dev.vars
 npm run dev
 npm run typecheck
 ```
