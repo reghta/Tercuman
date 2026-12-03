@@ -1,21 +1,20 @@
 import { Env, Source, Translation } from "./types";
 import { translate } from "./translate";
 
-const MAX_TS = 9_999_999_999_999;
-
-function newId(): string {
+function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// Index keys sort newest first, so listing needs no sorting.
-const indexKey = (t: { id: string; createdAt: string }) =>
-  `i:${String(MAX_TS - Date.parse(t.createdAt)).padStart(13, "0")}:${t.id}`;
+async function sha256(s: string): Promise<ArrayBuffer> {
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+}
 
 export async function translateAndStore(env: Env, source: Source): Promise<Translation> {
   const result = await translate(env, source);
   const record: Translation = {
-    id: newId(),
+    id: randomToken(),
+    deleteToken: randomToken(),
     title: result.title,
     keyPoints: result.keyPoints,
     full: result.full,
@@ -24,9 +23,6 @@ export async function translateAndStore(env: Env, source: Source): Promise<Trans
     createdAt: new Date().toISOString(),
   };
   await env.TERJUMA.put(`t:${record.id}`, JSON.stringify(record));
-  await env.TERJUMA.put(indexKey(record), "", {
-    metadata: { id: record.id, title: record.title.slice(0, 200), createdAt: record.createdAt, origin: record.origin },
-  });
   return record;
 }
 
@@ -34,15 +30,26 @@ export function getTranslation(env: Env, id: string): Promise<Translation | null
   return env.TERJUMA.get<Translation>(`t:${id}`, "json");
 }
 
-export async function listRecent(env: Env, limit = 30) {
-  const list = await env.TERJUMA.list<{ id: string; title: string; createdAt: string; origin: string }>({ prefix: "i:", limit });
-  return list.keys.map((k) => k.metadata).filter((m) => !!m);
+/** Deletes a translation if the caller holds the token issued when it was created. */
+export async function deleteTranslation(env: Env, id: string, token: string): Promise<boolean> {
+  const record = await getTranslation(env, id);
+  if (!record?.deleteToken) return false;
+  // Hashing gives equal-length inputs for the constant-time comparison.
+  const [a, b] = await Promise.all([sha256(token), sha256(record.deleteToken)]);
+  if (!crypto.subtle.timingSafeEqual(a, b)) return false;
+  await env.TERJUMA.delete(`t:${id}`);
+  return true;
 }
 
-export async function deleteTranslation(env: Env, id: string): Promise<boolean> {
-  const record = await getTranslation(env, id);
-  if (!record) return false;
-  await env.TERJUMA.delete(`t:${id}`);
-  await env.TERJUMA.delete(indexKey(record));
+/**
+ * Counts one use against a per-day allowance for `who` (an IP address or an
+ * email sender). KV is eventually consistent, so the cap is approximate.
+ */
+export async function withinDailyLimit(env: Env, who: string): Promise<boolean> {
+  const limit = Number(env.DAILY_LIMIT) || 20;
+  const key = `r:${new Date().toISOString().slice(0, 10)}:${who.toLowerCase()}`;
+  const used = Number(await env.TERJUMA.get(key)) || 0;
+  if (used >= limit) return false;
+  await env.TERJUMA.put(key, String(used + 1), { expirationTtl: 2 * 24 * 60 * 60 });
   return true;
 }

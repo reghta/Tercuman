@@ -131,47 +131,30 @@ ul.recent button{padding:6px 10px;font-weight:400}
 
 const HOME_SCRIPT = `
 var $=function(id){return document.getElementById(id)};
-var key='';
-try{key=localStorage.getItem('terjuma-key')||''}catch(e){}
-function api(path,opts){
-  opts=opts||{};opts.headers=Object.assign({'authorization':'Bearer '+key},opts.headers||{});
-  return fetch(path,opts);
-}
-function setSignedIn(on){$('login').hidden=on;$('app').hidden=!on;if(on){loadRecent()}}
 function shareUrl(id){return location.origin+'/s/'+id}
 
-$('login-form').addEventListener('submit',function(e){
-  e.preventDefault();
-  key=$('key').value.trim();
-  $('login-error').textContent='';
-  api('/api/list').then(function(r){
-    if(r.status===401){$('login-error').textContent='Wrong password.';return}
-    try{localStorage.setItem('terjuma-key',key)}catch(e){}
-    setSignedIn(true);
-  });
-});
+// Each browser keeps its own list; the server has no list of translations.
+function loadMine(){try{return JSON.parse(localStorage.getItem('terjuma-mine')||'[]')}catch(e){return []}}
+function saveMine(list){try{localStorage.setItem('terjuma-mine',JSON.stringify(list.slice(0,50)))}catch(e){}}
 
-function loadRecent(){
-  api('/api/list').then(function(r){
-    if(r.status===401){setSignedIn(false);return null}
-    return r.json();
-  }).then(function(d){
-    if(!d)return;
-    var ul=$('recent');ul.textContent='';
-    $('recent-card').hidden=d.items.length===0;
-    d.items.forEach(function(it){
-      var li=document.createElement('li');
-      var a=document.createElement('a');a.href='/s/'+it.id;a.target='_blank';a.textContent=it.title;
-      var when=document.createElement('small');when.textContent=new Date(it.createdAt).toLocaleDateString();
-      var copy=document.createElement('button');copy.type='button';copy.textContent='Copy link';
-      copy.addEventListener('click',function(){copyText(shareUrl(it.id),copy)});
-      var del=document.createElement('button');del.type='button';del.textContent='Delete';
-      del.addEventListener('click',function(){
-        if(!confirm('Delete "'+it.title+'"? The shared link will stop working.'))return;
-        api('/api/t/'+it.id,{method:'DELETE'}).then(loadRecent);
+function renderMine(){
+  var list=loadMine(),ul=$('recent');ul.textContent='';
+  $('recent-card').hidden=list.length===0;
+  list.forEach(function(it){
+    var li=document.createElement('li');
+    var a=document.createElement('a');a.href='/s/'+it.id;a.target='_blank';a.textContent=it.title;
+    var when=document.createElement('small');when.textContent=new Date(it.createdAt).toLocaleDateString();
+    var copy=document.createElement('button');copy.type='button';copy.textContent='Copy link';
+    copy.addEventListener('click',function(){copyText(shareUrl(it.id),copy)});
+    var del=document.createElement('button');del.type='button';del.textContent='Delete';
+    del.addEventListener('click',function(){
+      if(!confirm('Delete "'+it.title+'"? The shared link will stop working.'))return;
+      fetch('/api/t/'+it.id,{method:'DELETE',headers:{'x-delete-token':it.token}}).then(function(r){
+        if(!r.ok&&r.status!==404){alert('Could not delete it. Try again.');return}
+        saveMine(loadMine().filter(function(x){return x.id!==it.id}));renderMine();
       });
-      li.append(a,when,copy,del);ul.append(li);
     });
+    li.append(a,when,copy,del);ul.append(li);
   });
 }
 
@@ -209,12 +192,13 @@ $('form').addEventListener('submit',function(e){
       $('open').href=current.url;
       $('whatsapp').href='https://wa.me/?text='+encodeURIComponent(msg.title+'\\n'+current.url);
       $('result').hidden=false;$('input').value='';
-      loadRecent();
+      var list=loadMine();list.unshift({id:msg.id,title:msg.title,createdAt:msg.createdAt,token:msg.deleteToken});
+      saveMine(list);renderMine();
     }
   }
-  api('/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({input:input})})
+  fetch('/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({input:input})})
   .then(function(r){
-    if(r.status===401){setSignedIn(false);throw new Error('Signed out.')}
+    if(!r.ok){return r.json().then(function(d){throw new Error(d.error||'Something went wrong.')})}
     var reader=r.body.getReader(),dec=new TextDecoder(),buf='';
     function pump(){
       return reader.read().then(function(c){
@@ -226,12 +210,12 @@ $('form').addEventListener('submit',function(e){
     }
     return pump();
   })
-  .then(function(){if(!finished)throw new Error('The connection closed before the translation finished. Check the list below in a minute, or try again.')})
+  .then(function(){if(!finished)throw new Error('The connection closed before the translation finished. Try again.')})
   .catch(function(err){status.className='error';status.textContent=err.message})
   .then(function(){go.disabled=false});
 });
 
-if(key){setSignedIn(true)}else{setSignedIn(false)}
+renderMine();
 `;
 
 export function homePage(): string {
@@ -244,15 +228,6 @@ export function homePage(): string {
 <h1>Terjuma</h1>
 <p class="sub">Translate something to Turkish and share it with the family.</p>
 
-<section id="login" class="card" hidden>
-<form id="login-form">
-<label for="key">Password</label>
-<input id="key" type="password" autocomplete="current-password" required>
-<div class="row"><button class="primary" type="submit">Sign in</button><span id="login-error" class="error" role="alert"></span></div>
-</form>
-</section>
-
-<div id="app" hidden>
 <section class="card">
 <form id="form">
 <label for="input">Paste a link or the text itself</label>
@@ -273,10 +248,9 @@ export function homePage(): string {
 </section>
 
 <section id="recent-card" class="card" hidden>
-<h2>Recent translations</h2>
+<h2>Your translations on this device</h2>
 <ul id="recent" class="recent"></ul>
 </section>
-</div>
 </main>`,
   });
 }

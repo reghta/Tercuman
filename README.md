@@ -27,11 +27,10 @@ npx wrangler deploy
 ```
 
 This serves the Worker at <https://terjuma.com> (see `routes` in
-`wrangler.toml`). Then set the secrets:
+`wrangler.toml`). Then set the secret:
 
 ```sh
 npx wrangler secret put OPENROUTER_API_KEY  # your OpenRouter key
-npx wrangler secret put ACCESS_KEY          # a long password of your choice for the web page
 ```
 
 ### Forwarding email
@@ -45,10 +44,10 @@ share link. An email containing nothing but a link translates that page.
 
 ## Use
 
-Open <https://terjuma.com>, enter your `ACCESS_KEY` once, then paste a link or
-text and press **Translate**. Copy the link or send it straight to WhatsApp.
-Recent translations (including ones that arrived by email) are listed below the
-form, where they can be deleted.
+Open <https://terjuma.com>, paste a link or text and press **Translate**. Copy
+the link or send it straight to WhatsApp. The page is open to everyone. Each
+browser lists the translations it created, and only that browser can delete
+them; translations made by email are not listed anywhere.
 
 ## Things to know
 
@@ -58,10 +57,13 @@ form, where they can be deleted.
 - **Some links cannot be read**: paywalled pages, pages that need a login or
   JavaScript, and sites that block automated requests. The page tells you;
   paste the text instead. PDFs and other non-HTML links are not supported.
-- **The email address is open to anyone who knows it.** Every email spends API
-  credit and adds an entry to your list, so keep a credit limit on the
-  OpenRouter key and do not publish the address. When the limit is reached,
-  translations fail with a message saying so.
+- **The site and the email address are open to anyone.** Every translation
+  spends API credit. Two things cap it: each visitor (IP address or email
+  sender) gets `DAILY_LIMIT` translations a day, and the OpenRouter key has a
+  credit limit. When either is reached, translations fail with a message saying
+  so.
+- **Clearing browser data loses the list and the ability to delete.** The
+  shared links keep working.
 - **Limits**: 150,000 characters per text. Texts are never silently shortened;
   longer ones are refused with a message.
 - **Cost**: OpenRouter bills per use. The model is set by `OPENROUTER_MODEL`
@@ -72,7 +74,7 @@ form, where they can be deleted.
 ## Develop
 
 ```sh
-printf 'OPENROUTER_API_KEY=sk-or-...\nACCESS_KEY=dev\n' > .dev.vars
+printf 'OPENROUTER_API_KEY=sk-or-...\n' > .dev.vars
 npm run dev
 npm run typecheck
 ```

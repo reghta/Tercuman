@@ -1,7 +1,7 @@
 import PostalMime from "postal-mime";
 import { Env, Source, UserError } from "./types";
 import { asSingleUrl, fetchArticle, htmlToText } from "./extract";
-import { translateAndStore } from "./store";
+import { translateAndStore, withinDailyLimit } from "./store";
 
 async function sourceFromEmail(message: ForwardableEmailMessage): Promise<Source> {
   const parsed = await PostalMime.parse(message.raw);
@@ -20,6 +20,9 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
   let subject: string;
   let text: string;
   try {
+    if (!(await withinDailyLimit(env, message.from))) {
+      throw new UserError("You have reached today's limit for translations. Try again tomorrow.");
+    }
     const record = await translateAndStore(env, await sourceFromEmail(message));
     const base = (env.PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
     subject = `Terjuma: ${record.title}`;
@@ -33,7 +36,6 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
   try {
     await message.reply({ from: { name: "Terjuma", email: message.to }, subject, text });
   } catch (err) {
-    // The translation is still saved and listed on the web page.
     console.error("could not send the reply email", err);
   }
 }

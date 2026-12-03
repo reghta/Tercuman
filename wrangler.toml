@@ -17,10 +17,11 @@ id = "f9d610a4e7174a8dbc93bdb7de1a8e6f"
 PUBLIC_BASE_URL = "https://terjuma.com"
 # OpenRouter model used for translation (see https://openrouter.ai/models).
 OPENROUTER_MODEL = "anthropic/claude-opus-5.5"
+# Translations allowed per visitor (IP address or email sender) per day.
+DAILY_LIMIT = "20"
 
 [observability]
 enabled = true
 
-# Secrets (set with `npx wrangler secret put <NAME>`):
+# Secret (set with `npx wrangler secret put <NAME>`):
 #   OPENROUTER_API_KEY - key from openrouter.ai/keys (set a credit limit on it)
-#   ACCESS_KEY         - password you type into the web page
