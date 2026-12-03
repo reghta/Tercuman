@@ -26,9 +26,8 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-The first deploy creates the KV namespace and serves the Worker at
-<https://terjuma.com> (the domain must be in the same Cloudflare account; see
-`routes` in `wrangler.toml`). Then set the secrets:
+This serves the Worker at <https://terjuma.com> (see `routes` in
+`wrangler.toml`). Then set the secrets:
 
 ```sh
 npx wrangler secret put OPENROUTER_API_KEY  # your OpenRouter key
