@@ -1874,7 +1874,7 @@ function homePage(defaultLang) {
     script: HOME_SCRIPT,
     body: `<main>
 <h1>Terjuma</h1>
-<p class="sub">Translate something and share it with people who read another language.</p>
+<p class="sub">Translate anything and share easily</p>
 
 <section class="card">
 <form id="form">
