@@ -22,16 +22,16 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
   try {
     const record = await translateAndStore(env, await sourceFromEmail(message));
     const base = (env.PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
-    subject = `Tercüman: ${record.title}`;
+    subject = `Terjuma: ${record.title}`;
     text = `The Turkish translation is ready:\n\n${base}/s/${record.id}\n\nShare this link with your family. It shows the key points and the full translation.`;
   } catch (err) {
     console.error("email translation failed", err);
-    subject = "Tercüman: translation failed";
+    subject = "Terjuma: translation failed";
     text = err instanceof UserError ? err.message : "Something went wrong while translating this email. Check the Worker logs.";
   }
 
   try {
-    await message.reply({ from: { name: "Tercüman", email: message.to }, subject, text });
+    await message.reply({ from: { name: "Terjuma", email: message.to }, subject, text });
   } catch (err) {
     // The translation is still saved and listed on the web page.
     console.error("could not send the reply email", err);

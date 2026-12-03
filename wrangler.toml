@@ -3,6 +3,10 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Serves the Worker at https://terjuma.com. The domain must be in the same
+# Cloudflare account; the DNS record and certificate are created on deploy.
+routes = [{ pattern = "terjuma.com", custom_domain = true }]
+
 # Stores the translations. `wrangler deploy` creates the namespace automatically
 # on first deploy. If it does not, run `npx wrangler kv namespace create TERCUMAN`
 # and add the printed `id = "..."` line below.
@@ -10,9 +14,8 @@ compatibility_flags = ["nodejs_compat"]
 binding = "TERCUMAN"
 
 [vars]
-# Public address of this Worker, e.g. "https://tercuman.<your-subdomain>.workers.dev".
-# Only used to build the share link in email replies.
-PUBLIC_BASE_URL = ""
+# Public address of this Worker. Only used to build the share link in email replies.
+PUBLIC_BASE_URL = "https://terjuma.com"
 # OpenRouter model used for translation (see https://openrouter.ai/models).
 OPENROUTER_MODEL = "anthropic/claude-opus-5.5"
 

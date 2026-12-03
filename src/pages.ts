@@ -237,11 +237,11 @@ if(key){setSignedIn(true)}else{setSignedIn(false)}
 export function homePage(): string {
   return page({
     lang: "en",
-    title: "Tercüman",
+    title: "Terjuma",
     css: HOME_CSS,
     script: HOME_SCRIPT,
     body: `<main>
-<h1>Tercüman</h1>
+<h1>Terjuma</h1>
 <p class="sub">Translate something to Turkish and share it with the family.</p>
 
 <section id="login" class="card" hidden>

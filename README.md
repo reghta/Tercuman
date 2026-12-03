@@ -1,4 +1,4 @@
-# Tercüman
+# Terjuma
 
 Translate things you read into Turkish and share them with family members who
 do not read English.
@@ -26,23 +26,19 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-The first deploy creates the KV namespace and prints the Worker's address
-(`https://tercuman.<your-subdomain>.workers.dev`). Then set the secrets:
+The first deploy creates the KV namespace and serves the Worker at
+<https://terjuma.com> (the domain must be in the same Cloudflare account; see
+`routes` in `wrangler.toml`). Then set the secrets:
 
 ```sh
 npx wrangler secret put OPENROUTER_API_KEY  # your OpenRouter key
 npx wrangler secret put ACCESS_KEY          # a long password of your choice for the web page
 ```
 
-Put the Worker's address in `PUBLIC_BASE_URL` in `wrangler.toml` and run
-`npx wrangler deploy` again. It is only used for the link in email replies.
-
 ### Forwarding email
 
-This part needs a domain whose DNS is managed by Cloudflare.
-
-1. Cloudflare dashboard → your domain → **Email** → **Email Routing** → enable it.
-2. **Routing rules** → create an address such as `cevir@yourdomain.com` with the
+1. Cloudflare dashboard → terjuma.com → **Email** → **Email Routing** → enable it.
+2. **Routing rules** → create an address such as `tr@terjuma.com` with the
    action **Send to a Worker** → `tercuman`.
 
 Anyone can forward an email to that address and gets a reply containing the
@@ -50,7 +46,7 @@ share link. An email containing nothing but a link translates that page.
 
 ## Use
 
-Open the Worker's address, enter your `ACCESS_KEY` once, then paste a link or
+Open <https://terjuma.com>, enter your `ACCESS_KEY` once, then paste a link or
 text and press **Translate**. Copy the link or send it straight to WhatsApp.
 Recent translations (including ones that arrived by email) are listed below the
 form, where they can be deleted.
