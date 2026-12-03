@@ -1,4 +1,4 @@
-name = "tercuman"
+name = "terjuma"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
@@ -8,10 +8,10 @@ compatibility_flags = ["nodejs_compat"]
 routes = [{ pattern = "terjuma.com", custom_domain = true }]
 
 # Stores the translations. `wrangler deploy` creates the namespace automatically
-# on first deploy. If it does not, run `npx wrangler kv namespace create TERCUMAN`
+# on first deploy. If it does not, run `npx wrangler kv namespace create TERJUMA`
 # and add the printed `id = "..."` line below.
 [[kv_namespaces]]
-binding = "TERCUMAN"
+binding = "TERJUMA"
 
 [vars]
 # Public address of this Worker. Only used to build the share link in email replies.

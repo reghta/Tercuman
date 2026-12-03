@@ -1,5 +1,5 @@
 export interface Env {
-  TERCUMAN: KVNamespace;
+  TERJUMA: KVNamespace;
   OPENROUTER_API_KEY: string;
   ACCESS_KEY: string;
   PUBLIC_BASE_URL?: string;

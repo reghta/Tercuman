@@ -39,7 +39,7 @@ npx wrangler secret put ACCESS_KEY          # a long password of your choice for
 
 1. Cloudflare dashboard → terjuma.com → **Email** → **Email Routing** → enable it.
 2. **Routing rules** → create an address such as `tr@terjuma.com` with the
-   action **Send to a Worker** → `tercuman`.
+   action **Send to a Worker** → `terjuma`.
 
 Anyone can forward an email to that address and gets a reply containing the
 share link. An email containing nothing but a link translates that page.

@@ -23,26 +23,26 @@ export async function translateAndStore(env: Env, source: Source): Promise<Trans
     origin: source.origin,
     createdAt: new Date().toISOString(),
   };
-  await env.TERCUMAN.put(`t:${record.id}`, JSON.stringify(record));
-  await env.TERCUMAN.put(indexKey(record), "", {
+  await env.TERJUMA.put(`t:${record.id}`, JSON.stringify(record));
+  await env.TERJUMA.put(indexKey(record), "", {
     metadata: { id: record.id, title: record.title.slice(0, 200), createdAt: record.createdAt, origin: record.origin },
   });
   return record;
 }
 
 export function getTranslation(env: Env, id: string): Promise<Translation | null> {
-  return env.TERCUMAN.get<Translation>(`t:${id}`, "json");
+  return env.TERJUMA.get<Translation>(`t:${id}`, "json");
 }
 
 export async function listRecent(env: Env, limit = 30) {
-  const list = await env.TERCUMAN.list<{ id: string; title: string; createdAt: string; origin: string }>({ prefix: "i:", limit });
+  const list = await env.TERJUMA.list<{ id: string; title: string; createdAt: string; origin: string }>({ prefix: "i:", limit });
   return list.keys.map((k) => k.metadata).filter((m) => !!m);
 }
 
 export async function deleteTranslation(env: Env, id: string): Promise<boolean> {
   const record = await getTranslation(env, id);
   if (!record) return false;
-  await env.TERCUMAN.delete(`t:${id}`);
-  await env.TERCUMAN.delete(indexKey(record));
+  await env.TERJUMA.delete(`t:${id}`);
+  await env.TERJUMA.delete(indexKey(record));
   return true;
 }

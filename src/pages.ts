@@ -132,7 +132,7 @@ ul.recent button{padding:6px 10px;font-weight:400}
 const HOME_SCRIPT = `
 var $=function(id){return document.getElementById(id)};
 var key='';
-try{key=localStorage.getItem('tercuman-key')||''}catch(e){}
+try{key=localStorage.getItem('terjuma-key')||''}catch(e){}
 function api(path,opts){
   opts=opts||{};opts.headers=Object.assign({'authorization':'Bearer '+key},opts.headers||{});
   return fetch(path,opts);
@@ -146,7 +146,7 @@ $('login-form').addEventListener('submit',function(e){
   $('login-error').textContent='';
   api('/api/list').then(function(r){
     if(r.status===401){$('login-error').textContent='Wrong password.';return}
-    try{localStorage.setItem('tercuman-key',key)}catch(e){}
+    try{localStorage.setItem('terjuma-key',key)}catch(e){}
     setSignedIn(true);
   });
 });
