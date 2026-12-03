@@ -1,5 +1,6 @@
 import { Translation } from "./types";
 import { escapeHtml, renderMarkdown } from "./markdown";
+import { LANGUAGES, Language } from "./langs";
 
 const BASE_CSS = `
 :root{--bg:#f7f5f0;--card:#fff;--ink:#1d1b18;--muted:#6b665e;--line:#e2ddd3;--accent:#b3261e;--accent-ink:#fff;--soft:#f0ece4}
@@ -15,9 +16,9 @@ button:disabled{opacity:.55;cursor:default}
 button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 `;
 
-function page(opts: { lang: string; title: string; css: string; body: string; script?: string }): string {
+function page(opts: { lang: string; rtl?: boolean; title: string; css: string; body: string; script?: string }): string {
   return `<!doctype html>
-<html lang="${opts.lang}">
+<html lang="${opts.lang}"${opts.rtl ? ' dir="rtl"' : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,9 +46,9 @@ h1{font-size:1.75rem;line-height:1.25;margin:0 0 6px;text-wrap:balance}
 article h2{font-size:1.35rem;line-height:1.3;margin:1.6em 0 .4em}
 article h3,article h4{font-size:1.15rem;margin:1.4em 0 .3em}
 article p{margin:0 0 1em;overflow-wrap:break-word}
-article ul,article ol{padding-left:1.3em;margin:0 0 1em}
+article ul,article ol{padding-inline-start:1.3em;margin:0 0 1em}
 article li{margin-bottom:.6em}
-article blockquote{margin:0 0 1em;padding:2px 0 2px 16px;border-left:4px solid var(--line);color:var(--muted)}
+article blockquote{margin:0 0 1em;padding-block:2px;padding-inline-start:16px;border-inline-start:4px solid var(--line);color:var(--muted)}
 article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .more{margin-top:28px}
 .more button{width:100%;padding:14px;font-size:1.1rem}
@@ -68,41 +69,44 @@ tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.ta
 document.getElementById('read-full').addEventListener('click',function(){show('tam')});
 `;
 
-export function sharePage(t: Translation): string {
-  const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(t.createdAt));
+export function sharePage(t: Translation, lang: Language): string {
+  const ui = lang.ui;
+  const date = new Intl.DateTimeFormat(lang.locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(t.createdAt));
   const original = t.sourceUrl
-    ? `<a href="${escapeHtml(t.sourceUrl)}" rel="noopener noreferrer nofollow" target="_blank">Yazının aslı (İngilizce)</a> · `
+    ? `<a href="${escapeHtml(t.sourceUrl)}" rel="noopener noreferrer nofollow" target="_blank">${escapeHtml(ui.original)}</a> · `
     : "";
   return page({
-    lang: "tr",
+    lang: lang.locale,
+    rtl: lang.rtl,
     title: t.title,
     css: SHARE_CSS,
     script: SHARE_SCRIPT,
     body: `<main>
 <h1>${escapeHtml(t.title)}</h1>
-<p class="meta">${date}</p>
-<div class="tabs" role="tablist" aria-label="Çeviri türü">
-<button role="tab" data-tab="ozet" aria-selected="true" aria-controls="panel-ozet">Önemli Noktalar</button>
-<button role="tab" data-tab="tam" aria-selected="false" aria-controls="panel-tam">Tam Çeviri</button>
+<p class="meta">${escapeHtml(date)}</p>
+<div class="tabs" role="tablist">
+<button role="tab" data-tab="ozet" aria-selected="true" aria-controls="panel-ozet">${escapeHtml(ui.keyPoints)}</button>
+<button role="tab" data-tab="tam" aria-selected="false" aria-controls="panel-tam">${escapeHtml(ui.full)}</button>
 </div>
 <article id="panel-ozet" role="tabpanel">
 ${renderMarkdown(t.keyPoints)}
-<div class="more"><button id="read-full" type="button">Tam çeviriyi oku</button></div>
+<div class="more"><button id="read-full" type="button">${escapeHtml(ui.readFull)}</button></div>
 </article>
 <article id="panel-tam" role="tabpanel" hidden>
 ${renderMarkdown(t.full)}
 </article>
-<footer>${original}Bu çeviri yapay zekâ ile hazırlanmıştır; hata içerebilir.</footer>
+<footer>${original}${escapeHtml(ui.disclaimer)}</footer>
 </main>`,
   });
 }
 
-export function notFoundPage(): string {
+export function notFoundPage(lang: Language): string {
   return page({
-    lang: "tr",
-    title: "Bulunamadı",
+    lang: lang.locale,
+    rtl: lang.rtl,
+    title: lang.ui.notFoundTitle,
     css: "",
-    body: `<main><h1>Çeviri bulunamadı</h1><p>Bu bağlantı yanlış olabilir ya da çeviri silinmiş olabilir.</p></main>`,
+    body: `<main><h1>${escapeHtml(lang.ui.notFoundTitle)}</h1><p>${escapeHtml(lang.ui.notFoundBody)}</p></main>`,
   });
 }
 
@@ -113,6 +117,7 @@ h1{font-size:1.5rem;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
 label{display:block;font-weight:600;margin-bottom:8px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%}
 textarea,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
 textarea{min-height:180px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -182,7 +187,7 @@ $('form').addEventListener('submit',function(e){
     if(!line.trim())return;
     var msg=JSON.parse(line);
     if(msg.status==='fetching')status.textContent='Reading the page…';
-    if(msg.status==='translating')status.textContent='Translating to Turkish… long texts can take a few minutes.';
+    if(msg.status==='translating')status.textContent='Translating… long texts can take a few minutes.';
     if(msg.error){finished=true;status.className='error';status.textContent=msg.error}
     if(msg.done){
       finished=true;status.textContent='';
@@ -196,7 +201,7 @@ $('form').addEventListener('submit',function(e){
       saveMine(list);renderMine();
     }
   }
-  fetch('/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({input:input})})
+  fetch('/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({input:input,lang:$('lang').value})})
   .then(function(r){
     if(!r.ok){return r.json().then(function(d){throw new Error(d.error||'Something went wrong.')})}
     var reader=r.body.getReader(),dec=new TextDecoder(),buf='';
@@ -215,10 +220,17 @@ $('form').addEventListener('submit',function(e){
   .then(function(){go.disabled=false});
 });
 
+// Remember the language chosen last time on this device.
+try{var saved=localStorage.getItem('terjuma-lang');if(saved&&$('lang').querySelector('option[value="'+saved+'"]'))$('lang').value=saved}catch(e){}
+$('lang').addEventListener('change',function(){try{localStorage.setItem('terjuma-lang',$('lang').value)}catch(e){}});
+
 renderMine();
 `;
 
-export function homePage(): string {
+export function homePage(defaultLang: Language): string {
+  const options = LANGUAGES.map(
+    (l) => `<option value="${l.code}"${l.code === defaultLang.code ? " selected" : ""}>${escapeHtml(l.name)} (${escapeHtml(l.native)})</option>`,
+  ).join("");
   return page({
     lang: "en",
     title: "Terjuma",
@@ -226,12 +238,13 @@ export function homePage(): string {
     script: HOME_SCRIPT,
     body: `<main>
 <h1>Terjuma</h1>
-<p class="sub">Translate something to Turkish and share it with the family.</p>
+<p class="sub">Translate something and share it with people who read another language.</p>
 
 <section class="card">
 <form id="form">
 <label for="input">Paste a link or the text itself</label>
 <textarea id="input" placeholder="https://… or paste an article, an email, any text" required></textarea>
+<div class="row"><label for="lang" style="margin:0">Translate into</label><select id="lang">${options}</select></div>
 <div class="row"><button id="go" class="primary" type="submit">Translate</button><span id="status" class="status" role="status"></span></div>
 </form>
 </section>

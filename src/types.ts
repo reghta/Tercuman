@@ -1,6 +1,8 @@
 export interface Env {
   TERJUMA: KVNamespace;
   OPENROUTER_API_KEY: string;
+  /** Code of the language used when none is chosen. */
+  DEFAULT_LANG?: string;
   /** Translations allowed per visitor (IP or email sender) per day. */
   DAILY_LIMIT?: string;
   PUBLIC_BASE_URL?: string;
@@ -13,6 +15,8 @@ export interface Translation {
   id: string;
   /** Lets the creator delete it; never shown on the shared page. */
   deleteToken?: string;
+  /** Language code of the translation; older records have none and are Turkish. */
+  lang?: string;
   title: string;
   keyPoints: string;
   full: string;

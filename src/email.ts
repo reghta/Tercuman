@@ -2,6 +2,7 @@ import PostalMime from "postal-mime";
 import { Env, Source, UserError } from "./types";
 import { asSingleUrl, fetchArticle, htmlToText } from "./extract";
 import { translateAndStore, withinDailyLimit } from "./store";
+import { defaultLanguage, findLanguage } from "./langs";
 
 async function sourceFromEmail(message: ForwardableEmailMessage): Promise<Source> {
   const parsed = await PostalMime.parse(message.raw);
@@ -23,10 +24,12 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
     if (!(await withinDailyLimit(env, message.from))) {
       throw new UserError("You have reached today's limit for translations. Try again tomorrow.");
     }
-    const record = await translateAndStore(env, await sourceFromEmail(message));
+    // The address picks the language: es@… is Spanish, anything else the default.
+    const lang = findLanguage(message.to.split("@")[0]) ?? defaultLanguage(env);
+    const record = await translateAndStore(env, await sourceFromEmail(message), lang);
     const base = (env.PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
     subject = `Terjuma: ${record.title}`;
-    text = `The Turkish translation is ready:\n\n${base}/s/${record.id}\n\nShare this link with your family. It shows the key points and the full translation.`;
+    text = `The ${lang.name} translation is ready:\n\n${base}/s/${record.id}\n\nShare this link. It shows the key points and the full translation.`;
   } catch (err) {
     console.error("email translation failed", err);
     subject = "Terjuma: translation failed";

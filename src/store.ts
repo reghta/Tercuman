@@ -1,5 +1,6 @@
 import { Env, Source, Translation } from "./types";
 import { translate } from "./translate";
+import { Language } from "./langs";
 
 function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -10,11 +11,12 @@ async function sha256(s: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
 }
 
-export async function translateAndStore(env: Env, source: Source): Promise<Translation> {
-  const result = await translate(env, source);
+export async function translateAndStore(env: Env, source: Source, lang: Language): Promise<Translation> {
+  const result = await translate(env, source, lang);
   const record: Translation = {
     id: randomToken(),
     deleteToken: randomToken(),
+    lang: lang.code,
     title: result.title,
     keyPoints: result.keyPoints,
     full: result.full,

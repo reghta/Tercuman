@@ -3,6 +3,7 @@ import { asSingleUrl, fetchArticle } from "./extract";
 import { deleteTranslation, getTranslation, translateAndStore, withinDailyLimit } from "./store";
 import { homePage, notFoundPage, sharePage } from "./pages";
 import { handleEmail } from "./email";
+import { Language, defaultLanguage, findLanguage } from "./langs";
 
 const HTML_HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -18,7 +19,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 /** Streams progress as one JSON object per line so long translations keep the connection alive. */
-function translateStream(env: Env, ctx: ExecutionContext, input: string): Response {
+function translateStream(env: Env, ctx: ExecutionContext, input: string, lang: Language): Response {
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
   const encoder = new TextEncoder();
@@ -36,7 +37,7 @@ function translateStream(env: Env, ctx: ExecutionContext, input: string): Respon
         source = { text: input, origin: "text" };
       }
       await send({ status: "translating" });
-      const record = await translateAndStore(env, source);
+      const record = await translateAndStore(env, source, lang);
       await send({ done: true, id: record.id, title: record.title, createdAt: record.createdAt, deleteToken: record.deleteToken });
     } catch (err) {
       if (!(err instanceof UserError)) console.error("translation failed", err);
@@ -61,12 +62,12 @@ export default {
     const share = pathname.match(/^\/s\/([A-Za-z0-9_-]{16,40})$/);
     if (share && (method === "GET" || method === "HEAD")) {
       const record = await getTranslation(env, share[1]);
-      if (!record) return html(notFoundPage(), 404);
-      return html(sharePage(record), 200, { "cache-control": "private, max-age=60" });
+      if (!record) return html(notFoundPage(defaultLanguage(env)), 404);
+      return html(sharePage(record, findLanguage(record.lang) ?? findLanguage("tr")!), 200, { "cache-control": "private, max-age=60" });
     }
 
     if (pathname === "/" && (method === "GET" || method === "HEAD")) {
-      return html(homePage(), 200, { "cache-control": "no-cache" });
+      return html(homePage(defaultLanguage(env)), 200, { "cache-control": "no-cache" });
     }
     if (pathname === "/robots.txt") {
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
@@ -75,14 +76,16 @@ export default {
     if (pathname === "/api/translate" && method === "POST") {
       // Requiring JSON keeps other websites from submitting on a visitor's behalf.
       if (!(request.headers.get("content-type") ?? "").includes("application/json")) return json({ error: "Expected JSON." }, 415);
-      const body = (await request.json().catch(() => null)) as { input?: unknown } | null;
+      const body = (await request.json().catch(() => null)) as { input?: unknown; lang?: unknown } | null;
       const input = typeof body?.input === "string" ? body.input.trim() : "";
       if (!input) return json({ error: "Nothing to translate." }, 400);
+      const lang = body?.lang === undefined ? defaultLanguage(env) : findLanguage(body.lang);
+      if (!lang) return json({ error: "That language is not supported." }, 400);
       const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
       if (!(await withinDailyLimit(env, ip))) {
         return json({ error: "You have reached today's limit for translations. Try again tomorrow." }, 429);
       }
-      return translateStream(env, ctx, input);
+      return translateStream(env, ctx, input, lang);
     }
     const item = pathname.match(/^\/api\/t\/([A-Za-z0-9_-]{16,40})$/);
     if (item && method === "DELETE") {
@@ -91,7 +94,7 @@ export default {
     }
     if (pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
 
-    return html(notFoundPage(), 404);
+    return html(notFoundPage(defaultLanguage(env)), 404);
   },
 
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

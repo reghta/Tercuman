@@ -1,15 +1,12 @@
 # Terjuma
 
-Translate things you read into Turkish and share them with family members who
-do not read English.
+Translate things you read and share them with people who read another
+language. Turkish is the default; 19 languages are supported.
 
 Give it a link, pasted text, or a forwarded email. It produces one private web
-page in Turkish with two tabs:
-
-- **Önemli Noktalar** – the key points
-- **Tam Çeviri** – the full translation
-
-You send the page's link to your family (WhatsApp, SMS, anything).
+page in the chosen language with two tabs: the key points and the full
+translation. You send the page's link to whoever should read it (WhatsApp, SMS,
+anything).
 
 It runs as a single Cloudflare Worker: the web page, storage (Workers KV) and
 inbound email (Email Routing). Translation is done by a model called through
@@ -36,15 +33,19 @@ npx wrangler secret put OPENROUTER_API_KEY  # your OpenRouter key
 ### Forwarding email
 
 1. Cloudflare dashboard → terjuma.com → **Email** → **Email Routing** → enable it.
-2. **Routing rules** → create an address such as `tr@terjuma.com` with the
-   action **Send to a Worker** → `terjuma`.
+2. **Routing rules** → set the **catch-all address** to **Send to a Worker** →
+   `terjuma`.
 
-Anyone can forward an email to that address and gets a reply containing the
-share link. An email containing nothing but a link translates that page.
+The address picks the language: `tr@terjuma.com` translates into Turkish,
+`es@terjuma.com` into Spanish, and so on for every code in `src/langs.ts`. Any
+other address uses the default language. Anyone can forward an email and gets a
+reply containing the share link. An email containing nothing but a link
+translates that page.
 
 ## Use
 
-Open <https://terjuma.com>, paste a link or text and press **Translate**. Copy
+Open <https://terjuma.com>, paste a link or text, pick the language to
+translate into (it remembers your last choice) and press **Translate**. Copy
 the link or send it straight to WhatsApp. The page is open to everyone. Each
 browser lists the translations it created, and only that browser can delete
 them; translations made by email are not listed anywhere.
@@ -69,7 +70,10 @@ them; translations made by email are not listed anywhere.
 - **Cost**: OpenRouter bills per use. The model is set by `OPENROUTER_MODEL`
   in `wrangler.toml`; any model on <https://openrouter.ai/models> works, though
   one with a small output limit will reject or cut short long texts.
-- Machine translation can be wrong. Every page says so in Turkish.
+- Machine translation can be wrong. Every page says so in its own language.
+- **Languages** live in `src/langs.ts`, each with the few phrases shown on the
+  shared page. `DEFAULT_LANG` in `wrangler.toml` sets the default. To add one,
+  add an entry there.
 
 ## Develop
 
@@ -81,4 +85,4 @@ npm run typecheck
 
 Layout: `src/index.ts` (routes), `src/extract.ts` (link → text),
 `src/translate.ts` (prompts and OpenRouter calls), `src/email.ts` (inbound email),
-`src/store.ts` (KV), `src/pages.ts` and `src/markdown.ts` (HTML).
+`src/langs.ts` (languages), `src/store.ts` (KV), `src/pages.ts` and `src/markdown.ts` (HTML).
