@@ -1,4 +1,4 @@
-import { Source, UserError } from "./types";
+import { UserError } from "./types";
 
 const ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–",
@@ -43,7 +43,7 @@ const BLOCKS = "p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,td,th";
 const PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", h4: "### ", h5: "### ", h6: "### ", li: "- " };
 
 /** Pulls the readable text out of an HTML document. */
-export async function htmlToText(html: Response | string): Promise<{ title: string; text: string }> {
+export async function htmlToText(html: Response | string): Promise<{ title: string; text: string; audio: string }> {
   let skip = 0;
   let inArticle = 0;
   let sawArticle = false;
@@ -51,6 +51,8 @@ export async function htmlToText(html: Response | string): Promise<{ title: stri
   let ogTitle = "";
   let all = "";
   let article = "";
+  let metaAudio = "";
+  let playerAudio = "";
   const push = (s: string) => {
     all += s;
     if (inArticle > 0) article += s;
@@ -65,6 +67,16 @@ export async function htmlToText(html: Response | string): Promise<{ title: stri
     .on('meta[property="og:title"]', {
       element(e) {
         ogTitle = e.getAttribute("content") ?? "";
+      },
+    })
+    .on('meta[property="og:audio"],meta[property="og:audio:url"],meta[property="og:audio:secure_url"]', {
+      element(e) {
+        metaAudio ||= e.getAttribute("content") ?? "";
+      },
+    })
+    .on("audio[src],audio source[src]", {
+      element(e) {
+        playerAudio ||= e.getAttribute("src") ?? "";
       },
     })
     .on(SKIP, {
@@ -111,10 +123,11 @@ export async function htmlToText(html: Response | string): Promise<{ title: stri
 
   const articleText = tidy(article);
   const text = sawArticle && articleText.length > 600 ? articleText : tidy(all);
-  return { title: tidy(ogTitle || titleTag), text };
+  return { title: tidy(ogTitle || titleTag), text, audio: decodeEntities(metaAudio || playerAudio).trim() };
 }
 
-export async function fetchArticle(url: string): Promise<Source> {
+/** Fetches a link the way a browser would; throws a UserError when the site cannot be read. */
+export async function fetchPage(url: string): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -130,18 +143,8 @@ export async function fetchArticle(url: string): Promise<Source> {
     throw new UserError("Could not reach that address. Open the page yourself and paste its text instead.");
   }
   if (!response.ok) {
+    await response.body?.cancel();
     throw new UserError(`The site refused the request (HTTP ${response.status}). Open the page yourself and paste its text instead.`);
   }
-  const type = (response.headers.get("content-type") ?? "").toLowerCase();
-  if (type.startsWith("text/plain")) {
-    return { text: (await response.text()).trim(), sourceUrl: url, origin: "link" };
-  }
-  if (!type.includes("html")) {
-    throw new UserError(`That link is not a web page (${type || "unknown type"}). Paste the text instead.`);
-  }
-  const { title, text } = await htmlToText(response);
-  if (text.length < 200) {
-    throw new UserError("Could not find readable text on that page (it may need a login or JavaScript). Open the page yourself and paste its text instead.");
-  }
-  return { text, title: title || undefined, sourceUrl: url, origin: "link" };
+  return response;
 }

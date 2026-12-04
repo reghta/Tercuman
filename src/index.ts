@@ -1,5 +1,6 @@
 import { Env, Source, UserError } from "./types";
-import { asSingleUrl, fetchArticle } from "./extract";
+import { asSingleUrl } from "./extract";
+import { fetchLink } from "./podcast";
 import { deleteTranslation, getTranslation, translateAndStore, withinDailyLimit } from "./store";
 import { homePage, notFoundPage, sharePage } from "./pages";
 import { handleEmail } from "./email";
@@ -31,8 +32,7 @@ function translateStream(env: Env, ctx: ExecutionContext, input: string, lang: L
       let source: Source;
       const url = asSingleUrl(input);
       if (url) {
-        await send({ status: "fetching" });
-        source = await fetchArticle(url);
+        source = await fetchLink(env, url, send);
       } else {
         source = { text: input, origin: "text" };
       }

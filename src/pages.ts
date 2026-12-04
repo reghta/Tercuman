@@ -187,6 +187,7 @@ $('form').addEventListener('submit',function(e){
     if(!line.trim())return;
     var msg=JSON.parse(line);
     if(msg.status==='fetching')status.textContent='Reading the page…';
+    if(msg.status==='transcribing')status.textContent='Transcribing the audio…'+(msg.parts>1?' ('+msg.part+'/'+msg.parts+')':'');
     if(msg.status==='translating')status.textContent='Translating… long texts can take a few minutes.';
     if(msg.error){finished=true;status.className='error';status.textContent=msg.error}
     if(msg.done){
@@ -243,7 +244,7 @@ export function homePage(defaultLang: Language): string {
 <section class="card">
 <form id="form">
 <label for="input">Paste a link or the text itself</label>
-<textarea id="input" placeholder="https://… or paste an article, an email, any text" required></textarea>
+<textarea id="input" placeholder="https://… (an article or a podcast episode) or paste any text" required></textarea>
 <div class="row"><label for="lang" style="margin:0">Translate into</label><select id="lang">${options}</select></div>
 <div class="row"><button id="go" class="primary" type="submit">Translate</button><span id="status" class="status" role="status"></span></div>
 </form>

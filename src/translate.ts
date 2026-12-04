@@ -23,6 +23,9 @@ Write, in this order:
 2. A bulleted list ("- ") of the key points: between three and eight bullets depending on how much the text really contains. Each bullet is one complete, self-contained sentence in plain language, with the concrete facts (who, what, how much, when) that matter.
 Include only what the source says. Do not add background, opinions or advice of your own. Do not include a title or heading.`;
 
+const TRANSCRIPT_NOTE = `
+This source is an automatic transcript of spoken audio, such as a podcast episode. It has no paragraphs or speaker labels and may contain misheard words. Work out the intended words from context, and render it as readable written prose: break it into paragraphs, and leave out filler words, false starts and repetitions. Do not invent speaker names.`;
+
 interface CallResult {
   text: string;
   truncated: boolean;
@@ -34,7 +37,7 @@ interface Config {
   model: string;
 }
 
-function apiError(status: number, detail: string): UserError {
+export function apiError(status: number, detail: string): UserError {
   if (status === 401) return new UserError("The OpenRouter API key was rejected. Check the OPENROUTER_API_KEY secret.");
   if (status === 402) return new UserError("The OpenRouter key has reached its spending limit or the account is out of credit.");
   if (status === 429) return new UserError("OpenRouter's rate limit was hit. Try again in a minute.");
@@ -62,7 +65,7 @@ async function call(config: Config, system: string, source: Source, maxTokens: n
         // Translation needs little deliberation; low effort keeps it fast and cheap.
         reasoning: { effort: "low", exclude: true },
         messages: [
-          { role: "system", content: system },
+          { role: "system", content: source.transcript ? system + TRANSCRIPT_NOTE : system },
           { role: "user", content: `${header ? header + "\n\n" : ""}<source>\n${source.text}\n</source>` },
         ],
       }),

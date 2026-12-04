@@ -55,6 +55,12 @@ them; translations made by email are not listed anywhere.
 - **Share links are unlisted, not password-protected.** Anyone who has a link
   can read that page. Links contain 128 random bits, and pages are marked
   `noindex`. Delete a translation to make its link stop working.
+- **Podcast episodes** are transcribed and then translated. Accepted links:
+  an Apple Podcasts episode, an episode page that exposes its audio file, an
+  RSS feed (newest episode), or a direct audio file. Limits: 150 MB per
+  episode (about two and a half hours), and files over 10 MB must be MP3.
+  Spotify and YouTube links do not work. The speech-to-text model is set by
+  `OPENROUTER_STT_MODEL` and is billed to the same OpenRouter key.
 - **Some links cannot be read**: paywalled pages, pages that need a login or
   JavaScript, and sites that block automated requests. The page tells you;
   paste the text instead. PDFs and other non-HTML links are not supported.
@@ -83,6 +89,6 @@ npm run dev
 npm run typecheck
 ```
 
-Layout: `src/index.ts` (routes), `src/extract.ts` (link → text),
+Layout: `src/index.ts` (routes), `src/extract.ts` (link → text), `src/podcast.ts` (episode → transcript),
 `src/translate.ts` (prompts and OpenRouter calls), `src/email.ts` (inbound email),
 `src/langs.ts` (languages), `src/store.ts` (KV), `src/pages.ts` and `src/markdown.ts` (HTML).

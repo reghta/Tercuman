@@ -7,6 +7,8 @@ export interface Env {
   DAILY_LIMIT?: string;
   PUBLIC_BASE_URL?: string;
   OPENROUTER_MODEL?: string;
+  /** Speech-to-text model used for podcast episodes. */
+  OPENROUTER_STT_MODEL?: string;
   /** Only for local testing against a stub API. */
   OPENROUTER_BASE_URL?: string;
 }
@@ -30,6 +32,8 @@ export interface Source {
   title?: string;
   sourceUrl?: string;
   origin: Translation["origin"];
+  /** True when the text is an automatic transcript of spoken audio. */
+  transcript?: boolean;
 }
 
 /** An error whose message is safe and useful to show to the owner. */
